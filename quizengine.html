@@ -1,443 +1,360 @@
-<div id="qm-quiz-engine-wrapper" class="qm-quiz-wrapper">
-    <!-- Inline scoping to prevent GoDaddy global CSS bleed -->
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap');
-       
-        .qm-quiz-wrapper {
-            font-family: 'Inter', 'Noto Sans KR', sans-serif;
-            background-color: #f8fafc;
-            color: #0f172a;
-            -webkit-tap-highlight-color: transparent;
-            min-height: 80vh;
-            display: flex;
-            flex-direction: column;
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-        }
-       
-        /* Custom scoped classes */
-        .qm-nav-btn.active { background-color: #2563eb !important; color: white !important; border-color: #2563eb !important; }
-        .qm-lesson-btn.active { border-bottom: 2px solid #2563eb !important; color: #2563eb !important; font-weight: 600 !important; }
-       
-        .qm-option-btn { transition: all 0.2s ease-in-out; }
-        .qm-option-btn:not(:disabled):hover { border-color: #93c5fd; background-color: #eff6ff; }
-        .qm-option-btn.correct-reveal { border-color: #22c55e !important; background-color: #f0fdf4 !important; box-shadow: 0 0 0 1px #22c55e !important; }
-        .qm-option-btn.selected-wrong { border-color: #ef4444 !important; background-color: #fef2f2 !important; }
-       
-        .qm-fade-in { animation: qm-fadeIn 0.3s ease-in; }
-       
-        .qm-hide-scrollbar::-webkit-scrollbar { display: none; }
-        .qm-hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+<div id="bm-root" class="bm-wrap">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap');
+    .bm-wrap{font-family:'Inter','Noto Sans KR',sans-serif;background:#f8fafc;color:#0f172a;-webkit-tap-highlight-color:transparent;min-height:78vh;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 8px 24px -6px rgba(15,23,42,.08)}
+    .bm-hide-sb::-webkit-scrollbar{display:none}.bm-hide-sb{-ms-overflow-style:none;scrollbar-width:none}
+    .bm-fade{animation:bmFade .25s ease-out}@keyframes bmFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+    .bm-spin{width:28px;height:28px;border:3px solid #e2e8f0;border-top-color:#2563eb;border-radius:50%;animation:bmSpin .8s linear infinite}@keyframes bmSpin{to{transform:rotate(360deg)}}
+    .bm-opt{transition:all .18s ease}.bm-opt:not(:disabled):hover{border-color:#93c5fd;background:#eff6ff}
+    .bm-opt.is-ok{border-color:#22c55e!important;background:#f0fdf4!important;box-shadow:0 0 0 1px #22c55e!important}
+    .bm-opt.is-no{border-color:#ef4444!important;background:#fef2f2!important}
+    .bm-wk.active{background:#1d4ed8!important;color:#fff!important;border-color:#1d4ed8!important}
+    .bm-wk.active.fin{background:#4f46e5!important;border-color:#4f46e5!important}
+    .bm-ls.active{border-bottom:2px solid #2563eb!important;color:#1d4ed8!important;font-weight:700!important}
+    .bm-ls.active.fin{border-bottom-color:#4f46e5!important;color:#4f46e5!important}
+  </style>
 
-        @keyframes qm-fadeIn {
-            from { opacity: 0; transform: translateY(5px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+  <!-- LANDING VIEW -->
+  <section id="bm-home" class="flex-grow flex flex-col justify-center max-w-3xl mx-auto w-full px-4 sm:px-6 py-10 sm:py-14 bm-fade">
+    <div class="text-center mb-8 sm:mb-10">
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase bg-blue-50 text-blue-700 border border-blue-100 mb-3">
+        Interactive Reviewer
+      </span>
+      <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-2">Basic Mechanics Reviewer</h1>
+      <p class="text-sm sm:text-base text-slate-500 max-w-md mx-auto">Select an exam track to start practicing with bilingual questions and instant explanations.</p>
+    </div>
 
-        .qm-loader {
-            border: 3px solid #e2e8f0;
-            border-top: 3px solid #2563eb;
-            border-radius: 50%;
-            width: 24px;
-            height: 24px;
-            animation: qm-spin 1s linear infinite;
-        }
-        @keyframes qm-spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        .qm-select-styled {
-            -webkit-appearance: none;
-            -moz-appearance: none;
-            background-image: url("data:image/svg+xml;utf8,<svg fill='black' height='24' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><path d='M7 10l5 5 5-5z'/><path d='M0 0h24v24H0z' fill='none'/></svg>");
-            background-repeat: no-repeat;
-            background-position-x: 100%;
-            background-position-y: 50%;
-            padding-right: 2rem;
-        }
-    </style>
-
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm hidden" id="qm-main-header">
-        <div class="max-w-4xl mx-auto px-4 py-3 sm:py-4">
-           
-            <div class="flex items-center gap-2 mb-3 sm:mb-4">
-                <svg class="w-5 h-5 sm:w-6 sm:h-6 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477-4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-                <select id="qm-subject-selector" class="qm-select-styled text-lg sm:text-xl font-bold text-slate-800 bg-transparent border-none outline-none cursor-pointer hover:text-blue-600 transition-colors focus:ring-0 truncate w-full">
-                    <!-- Populated via JS -->
-                </select>
-            </div>
-
-            <div class="flex overflow-x-auto qm-hide-scrollbar gap-2 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0" id="qm-week-nav"></div>
-            <div class="flex overflow-x-auto qm-hide-scrollbar gap-4 border-b border-slate-200 mt-1 sm:mt-2 pb-1 sm:pb-2 -mx-4 px-4 sm:mx-0 sm:px-0" id="qm-lesson-nav"></div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+      <button type="button" data-mode="midterm" class="bm-mode-btn group text-left bg-white hover:border-blue-400 border-2 border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm hover:shadow-md transition-all active:scale-[0.99]">
+        <div class="flex items-center justify-between mb-4">
+          <span class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-extrabold text-lg">M</span>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">Midterms</span>
         </div>
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 group-hover:text-blue-700 transition-colors mb-1">Midterms Mode</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mb-4">Core statics, vectors, equilibrium, and foundational mechanics.</p>
+        <div class="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600">
+          Start Review <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
+        </div>
+      </button>
+
+      <button type="button" data-mode="finals" class="bm-mode-btn group text-left bg-white hover:border-indigo-400 border-2 border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm hover:shadow-md transition-all active:scale-[0.99]">
+        <div class="flex items-center justify-between mb-4">
+          <span class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-extrabold text-lg">F</span>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">Finals</span>
+        </div>
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 group-hover:text-indigo-700 transition-colors mb-1">Finals Mode</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mb-4">Second-half topics, applied problems, and final exam preparation.</p>
+        <div class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600">
+          Start Review <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
+        </div>
+      </button>
+    </div>
+  </section>
+
+  <!-- QUIZ ENGINE VIEW -->
+  <div id="bm-engine" class="hidden flex-grow flex flex-col">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+      <div class="max-w-4xl mx-auto px-3 sm:px-4 pt-3 pb-1">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2 min-w-0">
+            <button id="bm-back" type="button" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">
+              &larr; Modes
+            </button>
+            <h2 id="bm-mode-title" class="text-sm sm:text-lg font-bold text-slate-900 truncate"></h2>
+            <span id="bm-mode-badge" class="hidden sm:inline-block text-[11px] font-bold px-2 py-0.5 rounded-full"></span>
+          </div>
+          <button id="bm-refresh" type="button" title="Reload latest questions" class="shrink-0 text-xs font-semibold text-slate-500 hover:text-blue-600 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-blue-300 bg-white transition-colors">
+            Update Pool
+          </button>
+        </div>
+        <div id="bm-weeks" class="flex overflow-x-auto bm-hide-sb gap-2 pb-2"></div>
+        <div id="bm-lessons" class="flex overflow-x-auto bm-hide-sb gap-4 border-t border-slate-100 pt-1"></div>
+      </div>
     </header>
 
-    <main class="flex-grow max-w-4xl mx-auto w-full px-3 sm:px-4 py-4 sm:py-8">
-       
-        <div id="qm-loading-container" class="flex flex-col items-center justify-center h-64">
-            <div class="qm-loader mb-4"></div>
-            <p class="text-slate-500 font-medium">Fetching Midterm Data...</p>
+    <main class="flex-grow max-w-4xl mx-auto w-full px-3 sm:px-4 py-5 sm:py-7">
+      <div id="bm-load" class="hidden flex flex-col items-center justify-center py-20">
+        <div class="bm-spin mb-3"></div>
+        <p id="bm-load-txt" class="text-sm font-medium text-slate-500">Loading questions...</p>
+      </div>
+
+      <div id="bm-err" class="hidden bg-red-50 border border-red-200 rounded-2xl p-6 text-center bm-fade">
+        <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3 font-bold text-xl">!</div>
+        <h3 class="text-base sm:text-lg font-bold text-slate-800 mb-1">Unable to load quiz data</h3>
+        <p id="bm-err-msg" class="text-xs sm:text-sm text-slate-600 font-mono break-words mb-4"></p>
+        <div class="flex justify-center gap-2">
+          <button id="bm-retry" type="button" class="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold py-2 px-5 rounded-xl">Retry</button>
+          <button id="bm-err-home" type="button" class="bg-white border border-slate-300 text-slate-700 text-sm font-semibold py-2 px-5 rounded-xl">Back to Modes</button>
+        </div>
+      </div>
+
+      <div id="bm-card" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-7 bm-fade">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+          <span id="bm-tag" class="font-semibold text-blue-700 bg-blue-50 px-3 py-1 rounded-full text-xs sm:text-sm"></span>
+          <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold text-slate-500">
+            <span>Score: <b id="bm-live-score" class="text-slate-800">0</b></span>
+            <span>Q <b id="bm-q-cur" class="text-slate-800">1</b> / <span id="bm-q-tot">1</span></span>
+          </div>
         </div>
 
-        <div id="qm-error-container" class="hidden bg-red-50 border border-red-200 rounded-xl p-6 text-center">
-            <svg class="w-12 h-12 text-red-50 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-            <h2 class="text-lg font-bold text-slate-800 mb-2">Failed to load quiz data</h2>
-            <p id="qm-error-message-text" class="text-slate-600 mb-4 text-sm font-mono break-words">Please verify the GitHub JSON URL.</p>
-            <button onclick="qmFetchQuizData()" class="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-6 rounded-lg transition-transform active:scale-[0.98]">Retry</button>
+        <div class="w-full bg-slate-100 rounded-full h-2 mb-6 overflow-hidden">
+          <div id="bm-bar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width:0%"></div>
         </div>
 
-        <div id="qm-quiz-container" class="hidden bg-white rounded-xl sm:rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-8">
-            <div class="flex justify-between items-center mb-5 sm:mb-6">
-                <span id="qm-quiz-title" class="font-semibold text-blue-700 bg-blue-50 px-3 py-1 rounded-full text-xs sm:text-sm"></span>
-                <span class="text-xs sm:text-sm font-medium text-slate-500">Question <span id="qm-current-q-num">1</span> of <span id="qm-total-q-num">4</span></span>
-            </div>
-           
-            <div class="w-full bg-slate-100 rounded-full h-2 sm:h-2.5 mb-6 sm:mb-8">
-                <div id="qm-progress-bar" class="bg-blue-600 h-2 sm:h-2.5 rounded-full transition-all duration-300" style="width: 25%"></div>
-            </div>
-           
-            <div class="mb-6 sm:mb-8">
-                <h2 id="qm-question-en" class="text-lg sm:text-2xl font-bold text-slate-900 mb-2 leading-relaxed"></h2>
-                <h3 id="qm-question-ko" class="text-sm sm:text-base text-slate-500 font-normal leading-relaxed"></h3>
-            </div>
-           
-            <div id="qm-options-container" class="space-y-3 mb-6 sm:mb-8"></div>
-           
-            <div id="qm-feedback-container" class="hidden qm-fade-in rounded-xl p-4 sm:p-5 mb-6 sm:mb-8">
-                <div class="flex items-start gap-2 sm:gap-3">
-                    <div id="qm-feedback-icon" class="mt-0.5 shrink-0"></div>
-                    <div>
-                        <h4 id="qm-feedback-title" class="font-bold mb-1 sm:mb-2 text-sm sm:text-base"></h4>
-                        <div class="space-y-1.5">
-                            <p id="qm-feedback-en" class="text-sm sm:text-base font-semibold text-slate-800"></p>
-                            <p id="qm-feedback-ko" class="text-xs sm:text-sm font-normal text-slate-500"></p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-           
-            <div class="flex justify-end">
-                <button id="qm-next-btn" class="hidden w-full sm:w-auto bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold py-3 px-8 rounded-xl transition-transform shadow-sm">Next Question</button>
-            </div>
+        <div class="mb-6">
+          <h3 id="bm-qe" class="text-lg sm:text-2xl font-bold text-slate-900 leading-snug mb-1.5"></h3>
+          <p id="bm-qk" class="text-sm sm:text-base text-slate-500 leading-relaxed"></p>
         </div>
 
-        <div id="qm-results-container" class="hidden bg-white rounded-xl sm:rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 text-center qm-fade-in">
-            <div class="w-16 h-16 sm:w-20 sm:h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-6">
-                <svg class="w-8 h-8 sm:w-10 sm:h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <div id="bm-opts" class="space-y-2.5 sm:space-y-3 mb-6"></div>
+
+        <div id="bm-fb" class="hidden bm-fade rounded-xl p-4 sm:p-5 mb-6 border">
+          <div class="flex items-start gap-3">
+            <span id="bm-fb-ico" class="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold mt-0.5"></span>
+            <div class="min-w-0">
+              <h4 id="bm-fb-ttl" class="font-bold text-sm sm:text-base mb-1"></h4>
+              <p id="bm-fb-e" class="text-sm sm:text-base font-medium text-slate-800 leading-relaxed"></p>
+              <p id="bm-fb-k" class="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed"></p>
             </div>
-            <h2 class="text-xl sm:text-2xl font-bold text-slate-800 mb-2">Section Completed!</h2>
-            <p class="text-sm sm:text-base text-slate-600 mb-6">You have finished <span id="qm-result-title" class="font-semibold"></span>.</p>
-           
-            <div class="bg-slate-50 rounded-xl p-4 sm:p-6 mb-6 sm:mb-8 inline-block min-w-[150px] sm:min-w-[200px]">
-                <p class="text-xs sm:text-sm text-slate-500 mb-1">Your Score</p>
-                <p class="text-3xl sm:text-4xl font-bold text-blue-600"><span id="qm-final-score">0</span> / <span id="qm-final-total">4</span></p>
-            </div>
-           
-            <div class="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
-                <button id="qm-restart-btn" class="w-full sm:w-auto bg-white border-2 border-slate-200 hover:border-slate-300 active:scale-[0.98] text-slate-700 font-semibold py-3 px-6 rounded-xl transition-transform">Try Again</button>
-                <button id="qm-next-lesson-btn" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold py-3 px-6 rounded-xl transition-transform shadow-sm">Next Lesson</button>
-            </div>
+          </div>
         </div>
+
+        <div class="flex justify-end">
+          <button id="bm-next" type="button" class="hidden w-full sm:w-auto bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold py-3 px-7 rounded-xl transition-all shadow-sm">Next Question</button>
+        </div>
+      </div>
+
+      <div id="bm-res" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-9 text-center bm-fade">
+        <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold">&#10003;</div>
+        <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-1">Section Complete!</h3>
+        <p id="bm-res-sub" class="text-sm text-slate-500 mb-6"></p>
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl px-8 py-5 mb-7 inline-block">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Final Score</p>
+          <p class="text-3xl sm:text-4xl font-extrabold text-blue-600"><span id="bm-sc">0</span> / <span id="bm-tot">0</span></p>
+          <p id="bm-pct" class="text-xs font-bold text-slate-500 mt-1"></p>
+        </div>
+        <div class="flex flex-col sm:flex-row justify-center gap-3">
+          <button id="bm-again" type="button" class="w-full sm:w-auto bg-white border-2 border-slate-200 hover:border-slate-300 text-slate-700 font-semibold py-2.5 px-6 rounded-xl">Try Again</button>
+          <button id="bm-advance" type="button" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-6 rounded-xl shadow-sm">Next Lesson</button>
+          <button id="bm-res-home" type="button" class="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 px-6 rounded-xl">Modes</button>
+        </div>
+      </div>
     </main>
+  </div>
 
-    <script>
-        // Use an IIFE to prevent variable bleeding on Godaddy Builder
-        (function() {
-            const SUBJECT_URLS = {
-                "Basic Mechanics Midterm": "https://raw.githubusercontent.com/yjmechray/Basic_Mechanics/refs/heads/main/Mech_Midterms_Reviewer"
-            };
+  <footer class="border-t border-slate-200 bg-white/80 text-center py-3 px-4 text-[11px] sm:text-xs text-slate-400 font-medium">
+    YJU AI Convergence Mechanical Engineering | Powered by MAIA v3
+  </footer>
 
-            let currentSubject = "Basic Mechanics Midterm"; 
-            let quizData = {};
-            let currentWeek = null;
-            let currentLesson = null;
-           
-            let currentQuestions = [];
-            let currentQIndex = 0;
-            let score = 0;
-            let hasAnswered = false;
+  <script>
+  (() => {
+    const MODES = {
+      midterm: {
+        title: "Basic Mechanics — Midterms",
+        badge: "MIDTERMS",
+        fin: false,
+        url: "https://raw.githubusercontent.com/yjmechray/Basic_Mechanics/refs/heads/main/Mech_Midterms_Reviewer"
+      },
+      finals: {
+        title: "Basic Mechanics — Finals",
+        badge: "FINALS",
+        fin: true,
+        url: "https://raw.githubusercontent.com/yjmechray/Basic_Mechanics/refs/heads/main/Mech_Finals_Reviewer.json"
+      }
+    };
 
-            const DOM = {
-                mainHeader: document.getElementById('qm-main-header'),
-                subjectSelector: document.getElementById('qm-subject-selector'),
-                loadingContainer: document.getElementById('qm-loading-container'),
-                errorContainer: document.getElementById('qm-error-container'),
-                weekNav: document.getElementById('qm-week-nav'),
-                lessonNav: document.getElementById('qm-lesson-nav'),
-                quizContainer: document.getElementById('qm-quiz-container'),
-                resultsContainer: document.getElementById('qm-results-container'),
-                optionsContainer: document.getElementById('qm-options-container'),
-                feedbackContainer: document.getElementById('qm-feedback-container'),
-                nextBtn: document.getElementById('qm-next-btn'),
-            };
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const st = { mode: null, data: {}, wk: null, ls: null, qs: [], idx: 0, score: 0, locked: false };
 
-            const iconCorrect = `<svg class="w-5 h-5 sm:w-6 sm:h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
-            const iconWrong = `<svg class="w-5 h-5 sm:w-6 sm:h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+    const showView = (home) => {
+      $('bm-home').classList.toggle('hidden', !home);
+      $('bm-engine').classList.toggle('hidden', home);
+    };
 
-            function initDropdown() {
-                DOM.subjectSelector.innerHTML = '';
-                Object.keys(SUBJECT_URLS).forEach(subject => {
-                    const option = document.createElement('option');
-                    option.value = subject;
-                    option.innerText = subject;
-                    DOM.subjectSelector.appendChild(option);
-                });
-                DOM.subjectSelector.value = currentSubject;
-               
-                DOM.subjectSelector.addEventListener('change', (e) => {
-                    currentSubject = e.target.value;
-                    qmFetchQuizData();
-                });
-            }
+    const setState = (view) => {
+      ['bm-load', 'bm-err', 'bm-card', 'bm-res'].forEach(id => $(id).classList.toggle('hidden', id !== view));
+    };
 
-            // Expose globally for the retry button
-            window.qmFetchQuizData = async function() {
-                DOM.loadingContainer.classList.remove('hidden');
-                DOM.errorContainer.classList.add('hidden');
-                DOM.quizContainer.classList.add('hidden');
-                DOM.resultsContainer.classList.add('hidden');
-                DOM.mainHeader.classList.add('hidden');
+    const unwrapData = (raw) => {
+      const keys = Object.keys(raw || {});
+      if (keys.length === 1 && raw[keys[0]] && typeof raw[keys[0]] === 'object' && !Array.isArray(raw[keys[0]])) {
+        const innerFirst = Object.values(raw[keys[0]])[0];
+        if (innerFirst && typeof innerFirst === 'object' && !Array.isArray(innerFirst)) return raw[keys[0]];
+      }
+      return raw || {};
+    };
 
-                try {
-                    const activeUrl = SUBJECT_URLS[currentSubject];
-                    
-                    const urlWithCacheBust = `${activeUrl}?t=${new Date().getTime()}`;
-                    const response = await fetch(urlWithCacheBust);
-                    if (!response.ok) throw new Error(`HTTP Error ${response.status}: Cannot load ${currentSubject}`);
-                   
-                    const rawData = await response.json();
-                   
-                    if (rawData[currentSubject]) {
-                        quizData = rawData[currentSubject];
-                    } else {
-                        quizData = rawData;
-                    }
+    const loadMode = async (modeKey) => {
+      st.mode = modeKey;
+      const cfg = MODES[modeKey];
+      showView(false);
+      $('bm-mode-title').textContent = cfg.title;
+      const b = $('bm-mode-badge');
+      b.textContent = cfg.badge;
+      b.className = `hidden sm:inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full ${cfg.fin ? 'bg-indigo-50 text-indigo-700' : 'bg-blue-50 text-blue-700'}`;
+      $('bm-bar').className = `h-2 rounded-full transition-all duration-300 ${cfg.fin ? 'bg-indigo-600' : 'bg-blue-600'}`;
+      $('bm-next').className = `hidden w-full sm:w-auto ${cfg.fin ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-blue-600 hover:bg-blue-700'} active:scale-[0.98] text-white font-semibold py-3 px-7 rounded-xl transition-all shadow-sm`;
+      $('bm-weeks').innerHTML = '';
+      $('bm-lessons').innerHTML = '';
+      $('bm-load-txt').textContent = `Fetching ${cfg.badge.toLowerCase()} questions...`;
+      setState('bm-load');
 
-                    DOM.loadingContainer.classList.add('hidden');
-                    DOM.mainHeader.classList.remove('hidden');
-                    initQuizFlow();
-                   
-                } catch (error) {
-                    console.error("Failed to load quiz JSON:", error);
-                    DOM.loadingContainer.classList.add('hidden');
-                    DOM.errorContainer.classList.remove('hidden');
-                    document.getElementById('qm-error-message-text').innerText = `Error: ${error.message}`;
-                    DOM.mainHeader.classList.remove('hidden');
-                }
-            };
+      try {
+        const res = await fetch(`${cfg.url}?t=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status} — verify GitHub raw URL.`);
+        st.data = unwrapData(await res.json());
+        const wks = Object.keys(st.data);
+        if (!wks.length) throw new Error('Dataset contains no weeks.');
+        st.wk = wks[0];
+        st.ls = Object.keys(st.data[st.wk])[0];
+        renderNav();
+        startLesson();
+      } catch (e) {
+        $('bm-err-msg').textContent = e.message;
+        setState('bm-err');
+      }
+    };
 
-            function initQuizFlow() {
-                const weeks = Object.keys(quizData);
-                if (weeks.length === 0) {
-                    DOM.errorContainer.classList.remove('hidden');
-                    document.getElementById('qm-error-message-text').innerText = `No weeks found for ${currentSubject}.`;
-                    return;
-                }
+    const renderNav = () => {
+      const finCls = MODES[st.mode].fin ? ' fin' : '';
+      const wBox = $('bm-weeks');
+      wBox.innerHTML = '';
+      Object.keys(st.data).forEach(wk => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = wk;
+        btn.className = `bm-wk whitespace-nowrap px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-full border border-slate-300 text-slate-600 hover:bg-slate-100${wk === st.wk ? ' active' + finCls : ''}`;
+        btn.onclick = () => { st.wk = wk; st.ls = Object.keys(st.data[wk])[0]; renderNav(); startLesson(); };
+        wBox.appendChild(btn);
+      });
 
-                currentWeek = weeks[0];
-                const lessons = Object.keys(quizData[currentWeek]);
-                currentLesson = lessons[0];
-               
-                renderNav();
-                loadQuiz();
-            }
+      const lBox = $('bm-lessons');
+      lBox.innerHTML = '';
+      Object.keys(st.data[st.wk] || {}).forEach(ls => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = ls;
+        btn.className = `bm-ls whitespace-nowrap px-2 py-2 text-xs sm:text-sm text-slate-500 hover:text-slate-900${ls === st.ls ? ' active' + finCls : ''}`;
+        btn.onclick = () => { st.ls = ls; renderNav(); startLesson(); };
+        lBox.appendChild(btn);
+      });
+    };
 
-            function renderNav() {
-                DOM.weekNav.innerHTML = '';
-                Object.keys(quizData).forEach(week => {
-                    const btn = document.createElement('button');
-                    btn.innerText = week;
-                    btn.className = `qm-nav-btn whitespace-nowrap px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-full border border-slate-300 text-slate-600 hover:bg-slate-100 ${week === currentWeek ? 'active' : ''}`;
-                    btn.onclick = () => selectWeek(week);
-                    DOM.weekNav.appendChild(btn);
-                });
-               
-                DOM.lessonNav.innerHTML = '';
-                if (quizData[currentWeek]) {
-                    Object.keys(quizData[currentWeek]).forEach(lesson => {
-                        const btn = document.createElement('button');
-                        btn.innerText = lesson;
-                        btn.className = `qm-lesson-btn whitespace-nowrap px-2 py-2 sm:py-3 text-xs sm:text-sm text-slate-500 hover:text-slate-800 ${lesson === currentLesson ? 'active' : ''}`;
-                        btn.onclick = () => selectLesson(lesson);
-                        DOM.lessonNav.appendChild(btn);
-                    });
-                }
-            }
+    const startLesson = () => {
+      st.qs = (st.data[st.wk] && st.data[st.wk][st.ls]) || [];
+      st.idx = 0; st.score = 0;
+      $('bm-tag').textContent = `${st.wk} | ${st.ls}`;
+      $('bm-q-tot').textContent = st.qs.length;
+      $('bm-live-score').textContent = '0';
+      setState('bm-card');
+      renderQ();
+    };
 
-            function selectWeek(week) {
-                currentWeek = week;
-                currentLesson = Object.keys(quizData[week])[0];
-                renderNav();
-                loadQuiz();
-            }
-           
-            function selectLesson(lesson) {
-                currentLesson = lesson;
-                renderNav();
-                loadQuiz();
-            }
+    const fmtOption = (raw) => {
+      const m = String(raw).match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+      if (m) {
+        const p1 = m[1].trim(), p2 = m[2].trim();
+        const kFirst = /[가-힣]/.test(p1) && !/[가-힣]/.test(p2);
+        const top = kFirst ? p2 : p1, sub = kFirst ? p1 : p2;
+        return `<span class="block font-bold text-slate-900 text-sm sm:text-base">${esc(top)}</span><span class="block text-xs text-slate-500 mt-0.5">${esc(sub)}</span>`;
+      }
+      return `<span class="font-bold text-slate-900 text-sm sm:text-base">${esc(raw)}</span>`;
+    };
 
-            function loadQuiz() {
-                currentQuestions = quizData[currentWeek][currentLesson];
-                currentQIndex = 0;
-                score = 0;
-               
-                document.getElementById('qm-quiz-title').innerText = `${currentWeek} | ${currentLesson}`;
-                document.getElementById('qm-total-q-num').innerText = currentQuestions.length;
-               
-                DOM.quizContainer.classList.remove('hidden');
-                DOM.resultsContainer.classList.add('hidden');
-               
-                renderQuestion();
-            }
+    const renderQ = () => {
+      st.locked = false;
+      const q = st.qs[st.idx];
+      $('bm-q-cur').textContent = st.idx + 1;
+      $('bm-bar').style.width = `${((st.idx + 1) / Math.max(st.qs.length, 1)) * 100}%`;
+      $('bm-qe').textContent = q.qE || '';
+      $('bm-qk').textContent = q.qK || '';
+      $('bm-qk').classList.toggle('hidden', !q.qK);
 
-            function renderQuestion() {
-                hasAnswered = false;
-                const q = currentQuestions[currentQIndex];
-               
-                document.getElementById('qm-current-q-num').innerText = currentQIndex + 1;
-               
-                let progressPercent = 0;
-                if (currentQuestions.length > 1) {
-                    progressPercent = ((currentQIndex) / currentQuestions.length) * 100;
-                } else {
-                    progressPercent = currentQIndex === 0 ? 50 : 100;
-                }
-                document.getElementById('qm-progress-bar').style.width = `${progressPercent}%`;
-               
-                document.getElementById('qm-question-en').innerText = q.qE;
-                document.getElementById('qm-question-ko').innerText = q.qK;
-               
-                DOM.optionsContainer.innerHTML = '';
-                q.o.forEach((optText, index) => {
-                    const btn = document.createElement('button');
-                    btn.className = "qm-option-btn w-full text-left p-3 sm:p-4 rounded-xl border-2 border-slate-200 text-slate-700 bg-white shadow-sm flex items-start gap-2 sm:gap-3 active:scale-[0.98]";
-                   
-                    let formattedText = `<span class="font-bold text-slate-900 text-sm sm:text-base">${optText}</span>`;
-                   
-                    const match = optText.match(/^(.*?)\s*(.*)$/);
-                    if (match) {
-                        const p1 = match[1]; const p2 = match[2];
-                        if (/[가-힣]/.test(p1) && !/[가-힣]/.test(p2)) {
-                            formattedText = `<span class="block font-bold text-slate-900 text-sm sm:text-base">${p2}</span><span class="block text-xs font-normal text-slate-500 mt-0.5 sm:mt-1">${p1}</span>`;
-                        } else {
-                            formattedText = `<span class="block font-bold text-slate-900 text-sm sm:text-base">${p1}</span><span class="block text-xs font-normal text-slate-500 mt-0.5 sm:mt-1">${p2}</span>`;
-                        }
-                    }
-                   
-                    const letter = String.fromCharCode(65 + index);
-                    btn.innerHTML = `<span class="flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center border border-slate-200 text-xs sm:text-base mt-0.5">${letter}</span><div class="flex-grow mt-0.5">${formattedText}</div>`;
-                    btn.onclick = () => handleAnswer(index);
-                    DOM.optionsContainer.appendChild(btn);
-                });
-               
-                DOM.feedbackContainer.classList.add('hidden');
-                DOM.nextBtn.classList.add('hidden');
-            }
+      const box = $('bm-opts');
+      box.innerHTML = '';
+      (q.o || []).forEach((txt, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bm-opt w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 bg-white flex items-start gap-3 active:scale-[0.99]';
+        btn.innerHTML = `<span class="bm-ltr shrink-0 w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-bold text-xs sm:text-sm flex items-center justify-center border border-slate-200 mt-0.5">${String.fromCharCode(65 + i)}</span><div class="flex-grow">${fmtOption(txt)}</div>`;
+        btn.onclick = () => answer(i);
+        box.appendChild(btn);
+      });
 
-            function handleAnswer(selectedIndex) {
-                if (hasAnswered) return;
-                hasAnswered = true;
-               
-                const q = currentQuestions[currentQIndex];
-                const isCorrect = selectedIndex === q.a;
-               
-                if (isCorrect) score++;
+      $('bm-fb').classList.add('hidden');
+      $('bm-next').classList.add('hidden');
+    };
 
-                const buttons = DOM.optionsContainer.querySelectorAll('button');
-                buttons.forEach((btn, idx) => {
-                    btn.disabled = true;
-                    btn.classList.remove('hover:border-blue-300', 'hover:bg-eff6ff');
-                    if (idx === q.a) {
-                        btn.classList.add('correct-reveal');
-                        btn.querySelector('span:first-child').className = "flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-green-500 text-white font-bold flex items-center justify-center text-xs sm:text-base";
-                    } else if (idx === selectedIndex && !isCorrect) {
-                        btn.classList.add('selected-wrong');
-                        btn.querySelector('span:first-child').className = "flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-red-500 text-white font-bold flex items-center justify-center text-xs sm:text-base";
-                    } else {
-                        btn.classList.add('opacity-50');
-                    }
-                });
+    const answer = (pick) => {
+      if (st.locked) return;
+      st.locked = true;
+      const q = st.qs[st.idx], ok = pick === q.a;
+      if (ok) { st.score++; $('bm-live-score').textContent = st.score; }
 
-                document.getElementById('qm-feedback-icon').innerHTML = isCorrect ? iconCorrect : iconWrong;
-                document.getElementById('qm-feedback-title').innerText = isCorrect ? 'Correct!' : 'Incorrect';
-                document.getElementById('qm-feedback-title').className = isCorrect ? 'font-bold mb-1 sm:mb-2 text-sm sm:text-base text-green-700' : 'font-bold mb-1 sm:mb-2 text-sm sm:text-base text-red-700';
-               
-                DOM.feedbackContainer.className = isCorrect
-                    ? 'qm-fade-in rounded-xl p-4 sm:p-5 mb-6 sm:mb-8 bg-green-50 border border-green-100'
-                    : 'qm-fade-in rounded-xl p-4 sm:p-5 mb-6 sm:mb-8 bg-red-50 border border-red-100';
-                   
-                document.getElementById('qm-feedback-en').innerText = q.eE;
-                document.getElementById('qm-feedback-ko').innerText = q.eK;
-                DOM.feedbackContainer.classList.remove('hidden');
-               
-                DOM.nextBtn.innerText = (currentQIndex === currentQuestions.length - 1) ? 'View Results' : 'Next Question';
-                DOM.nextBtn.classList.remove('hidden');
-            }
+      $('bm-opts').querySelectorAll('button').forEach((btn, i) => {
+        btn.disabled = true;
+        const ltr = btn.querySelector('.bm-ltr');
+        if (i === q.a) {
+          btn.classList.add('is-ok');
+          ltr.className = 'bm-ltr shrink-0 w-7 h-7 rounded-full bg-green-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center mt-0.5';
+        } else if (i === pick && !ok) {
+          btn.classList.add('is-no');
+          ltr.className = 'bm-ltr shrink-0 w-7 h-7 rounded-full bg-red-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center mt-0.5';
+        } else {
+          btn.classList.add('opacity-50');
+        }
+      });
 
-            DOM.nextBtn.onclick = () => {
-                if (currentQIndex < currentQuestions.length - 1) {
-                    currentQIndex++;
-                    renderQuestion();
-                } else {
-                    showResults();
-                }
-            };
+      const fb = $('bm-fb');
+      fb.className = `bm-fade rounded-xl p-4 sm:p-5 mb-6 border ${ok ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`;
+      $('bm-fb-ico').className = `shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold mt-0.5 text-white ${ok ? 'bg-green-500' : 'bg-red-500'}`;
+      $('bm-fb-ico').innerHTML = ok ? '&#10003;' : '&times;';
+      $('bm-fb-ttl').textContent = ok ? 'Correct!' : 'Incorrect';
+      $('bm-fb-ttl').className = `font-bold text-sm sm:text-base mb-1 ${ok ? 'text-green-700' : 'text-red-700'}`;
+      $('bm-fb-e').textContent = q.eE || '';
+      $('bm-fb-k').textContent = q.eK || '';
+      $('bm-fb-k').classList.toggle('hidden', !q.eK);
 
-            function showResults() {
-                DOM.quizContainer.classList.add('hidden');
-                DOM.resultsContainer.classList.remove('hidden');
-               
-                document.getElementById('qm-result-title').innerText = `${currentWeek} | ${currentLesson}`;
-                document.getElementById('qm-final-score').innerText = score;
-                document.getElementById('qm-final-total').innerText = currentQuestions.length;
+      const nxt = $('bm-next');
+      nxt.textContent = st.idx === st.qs.length - 1 ? 'View Results' : 'Next Question';
+      nxt.classList.remove('hidden');
+    };
 
-                const weekKeys = Object.keys(quizData);
-                const lessonKeys = Object.keys(quizData[currentWeek]);
-                const subjectKeys = Object.keys(SUBJECT_URLS);
-               
-                let nextLessonIndex = lessonKeys.indexOf(currentLesson) + 1;
-                let nextWeekIndex = weekKeys.indexOf(currentWeek) + 1;
-                let nextSubjectIndex = subjectKeys.indexOf(currentSubject) + 1;
-               
-                const nextLessonBtn = document.getElementById('qm-next-lesson-btn');
-               
-                if (nextLessonIndex < lessonKeys.length) {
-                    nextLessonBtn.innerText = "Next Lesson";
-                    nextLessonBtn.onclick = () => selectLesson(lessonKeys[nextLessonIndex]);
-                    nextLessonBtn.classList.remove('hidden');
-                } else if (nextWeekIndex < weekKeys.length) {
-                    nextLessonBtn.innerText = "Next Week";
-                    nextLessonBtn.onclick = () => selectWeek(weekKeys[nextWeekIndex]);
-                    nextLessonBtn.classList.remove('hidden');
-                } else if (nextSubjectIndex < subjectKeys.length) {
-                    nextLessonBtn.innerText = "Next Subject";
-                    nextLessonBtn.onclick = () => {
-                        DOM.subjectSelector.value = subjectKeys[nextSubjectIndex];
-                        currentSubject = subjectKeys[nextSubjectIndex];
-                        qmFetchQuizData();
-                    };
-                    nextLessonBtn.classList.remove('hidden');
-                } else {
-                    nextLessonBtn.classList.add('hidden');
-                }
-            }
+    const showResults = () => {
+      setState('bm-res');
+      const total = st.qs.length;
+      $('bm-res-sub').textContent = `${st.wk} | ${st.ls}`;
+      $('bm-sc').textContent = st.score;
+      $('bm-tot').textContent = total;
+      $('bm-pct').textContent = total ? `${Math.round((st.score / total) * 100)}% Accuracy` : '';
 
-            document.getElementById('qm-restart-btn').onclick = () => loadQuiz();
-           
-            // Ensure Tailwind script is included safely
-            if (!document.querySelector('script[src="https://cdn.tailwindcss.com"]')) {
-                const script = document.createElement('script');
-                script.src = "https://cdn.tailwindcss.com";
-                document.head.appendChild(script);
-            }
+      const wks = Object.keys(st.data), lss = Object.keys(st.data[st.wk]);
+      const nL = lss.indexOf(st.ls) + 1, nW = wks.indexOf(st.wk) + 1;
+      const adv = $('bm-advance');
+      adv.classList.remove('hidden');
+      if (nL < lss.length) {
+        adv.textContent = 'Next Lesson';
+        adv.onclick = () => { st.ls = lss[nL]; renderNav(); startLesson(); };
+      } else if (nW < wks.length) {
+        adv.textContent = 'Next Week';
+        adv.onclick = () => { st.wk = wks[nW]; st.ls = Object.keys(st.data[st.wk])[0]; renderNav(); startLesson(); };
+      } else {
+        adv.classList.add('hidden');
+      }
+    };
 
-            window.onload = () => {
-                initDropdown();
-                window.qmFetchQuizData();
-            };
-        })();
-    </script>
+    document.querySelectorAll('#bm-root .bm-mode-btn').forEach(b => b.onclick = () => loadMode(b.dataset.mode));
+    $('bm-back').onclick = $('bm-err-home').onclick = $('bm-res-home').onclick = () => showView(true);
+    $('bm-refresh').onclick = $('bm-retry').onclick = () => loadMode(st.mode);
+    $('bm-again').onclick = startLesson;
+    $('bm-next').onclick = () => st.idx < st.qs.length - 1 ? (st.idx++, renderQ()) : showResults();
+
+    if (!document.querySelector('script[src*="tailwindcss"]')) {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.tailwindcss.com';
+      document.head.appendChild(s);
+    }
+  })();
+  </script>
 </div>
