@@ -1,0 +1,443 @@
+<div id="qm-quiz-engine-wrapper" class="qm-quiz-wrapper">
+    <!-- Inline scoping to prevent GoDaddy global CSS bleed -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap');
+       
+        .qm-quiz-wrapper {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+            min-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+       
+        /* Custom scoped classes */
+        .qm-nav-btn.active { background-color: #2563eb !important; color: white !important; border-color: #2563eb !important; }
+        .qm-lesson-btn.active { border-bottom: 2px solid #2563eb !important; color: #2563eb !important; font-weight: 600 !important; }
+       
+        .qm-option-btn { transition: all 0.2s ease-in-out; }
+        .qm-option-btn:not(:disabled):hover { border-color: #93c5fd; background-color: #eff6ff; }
+        .qm-option-btn.correct-reveal { border-color: #22c55e !important; background-color: #f0fdf4 !important; box-shadow: 0 0 0 1px #22c55e !important; }
+        .qm-option-btn.selected-wrong { border-color: #ef4444 !important; background-color: #fef2f2 !important; }
+       
+        .qm-fade-in { animation: qm-fadeIn 0.3s ease-in; }
+       
+        .qm-hide-scrollbar::-webkit-scrollbar { display: none; }
+        .qm-hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes qm-fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .qm-loader {
+            border: 3px solid #e2e8f0;
+            border-top: 3px solid #2563eb;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: qm-spin 1s linear infinite;
+        }
+        @keyframes qm-spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .qm-select-styled {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url("data:image/svg+xml;utf8,<svg fill='black' height='24' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><path d='M7 10l5 5 5-5z'/><path d='M0 0h24v24H0z' fill='none'/></svg>");
+            background-repeat: no-repeat;
+            background-position-x: 100%;
+            background-position-y: 50%;
+            padding-right: 2rem;
+        }
+    </style>
+
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm hidden" id="qm-main-header">
+        <div class="max-w-4xl mx-auto px-4 py-3 sm:py-4">
+           
+            <div class="flex items-center gap-2 mb-3 sm:mb-4">
+                <svg class="w-5 h-5 sm:w-6 sm:h-6 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477-4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                <select id="qm-subject-selector" class="qm-select-styled text-lg sm:text-xl font-bold text-slate-800 bg-transparent border-none outline-none cursor-pointer hover:text-blue-600 transition-colors focus:ring-0 truncate w-full">
+                    <!-- Populated via JS -->
+                </select>
+            </div>
+
+            <div class="flex overflow-x-auto qm-hide-scrollbar gap-2 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0" id="qm-week-nav"></div>
+            <div class="flex overflow-x-auto qm-hide-scrollbar gap-4 border-b border-slate-200 mt-1 sm:mt-2 pb-1 sm:pb-2 -mx-4 px-4 sm:mx-0 sm:px-0" id="qm-lesson-nav"></div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-4xl mx-auto w-full px-3 sm:px-4 py-4 sm:py-8">
+       
+        <div id="qm-loading-container" class="flex flex-col items-center justify-center h-64">
+            <div class="qm-loader mb-4"></div>
+            <p class="text-slate-500 font-medium">Fetching Midterm Data...</p>
+        </div>
+
+        <div id="qm-error-container" class="hidden bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+            <svg class="w-12 h-12 text-red-50 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <h2 class="text-lg font-bold text-slate-800 mb-2">Failed to load quiz data</h2>
+            <p id="qm-error-message-text" class="text-slate-600 mb-4 text-sm font-mono break-words">Please verify the GitHub JSON URL.</p>
+            <button onclick="qmFetchQuizData()" class="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-6 rounded-lg transition-transform active:scale-[0.98]">Retry</button>
+        </div>
+
+        <div id="qm-quiz-container" class="hidden bg-white rounded-xl sm:rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-8">
+            <div class="flex justify-between items-center mb-5 sm:mb-6">
+                <span id="qm-quiz-title" class="font-semibold text-blue-700 bg-blue-50 px-3 py-1 rounded-full text-xs sm:text-sm"></span>
+                <span class="text-xs sm:text-sm font-medium text-slate-500">Question <span id="qm-current-q-num">1</span> of <span id="qm-total-q-num">4</span></span>
+            </div>
+           
+            <div class="w-full bg-slate-100 rounded-full h-2 sm:h-2.5 mb-6 sm:mb-8">
+                <div id="qm-progress-bar" class="bg-blue-600 h-2 sm:h-2.5 rounded-full transition-all duration-300" style="width: 25%"></div>
+            </div>
+           
+            <div class="mb-6 sm:mb-8">
+                <h2 id="qm-question-en" class="text-lg sm:text-2xl font-bold text-slate-900 mb-2 leading-relaxed"></h2>
+                <h3 id="qm-question-ko" class="text-sm sm:text-base text-slate-500 font-normal leading-relaxed"></h3>
+            </div>
+           
+            <div id="qm-options-container" class="space-y-3 mb-6 sm:mb-8"></div>
+           
+            <div id="qm-feedback-container" class="hidden qm-fade-in rounded-xl p-4 sm:p-5 mb-6 sm:mb-8">
+                <div class="flex items-start gap-2 sm:gap-3">
+                    <div id="qm-feedback-icon" class="mt-0.5 shrink-0"></div>
+                    <div>
+                        <h4 id="qm-feedback-title" class="font-bold mb-1 sm:mb-2 text-sm sm:text-base"></h4>
+                        <div class="space-y-1.5">
+                            <p id="qm-feedback-en" class="text-sm sm:text-base font-semibold text-slate-800"></p>
+                            <p id="qm-feedback-ko" class="text-xs sm:text-sm font-normal text-slate-500"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+           
+            <div class="flex justify-end">
+                <button id="qm-next-btn" class="hidden w-full sm:w-auto bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold py-3 px-8 rounded-xl transition-transform shadow-sm">Next Question</button>
+            </div>
+        </div>
+
+        <div id="qm-results-container" class="hidden bg-white rounded-xl sm:rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 text-center qm-fade-in">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-6">
+                <svg class="w-8 h-8 sm:w-10 sm:h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-800 mb-2">Section Completed!</h2>
+            <p class="text-sm sm:text-base text-slate-600 mb-6">You have finished <span id="qm-result-title" class="font-semibold"></span>.</p>
+           
+            <div class="bg-slate-50 rounded-xl p-4 sm:p-6 mb-6 sm:mb-8 inline-block min-w-[150px] sm:min-w-[200px]">
+                <p class="text-xs sm:text-sm text-slate-500 mb-1">Your Score</p>
+                <p class="text-3xl sm:text-4xl font-bold text-blue-600"><span id="qm-final-score">0</span> / <span id="qm-final-total">4</span></p>
+            </div>
+           
+            <div class="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
+                <button id="qm-restart-btn" class="w-full sm:w-auto bg-white border-2 border-slate-200 hover:border-slate-300 active:scale-[0.98] text-slate-700 font-semibold py-3 px-6 rounded-xl transition-transform">Try Again</button>
+                <button id="qm-next-lesson-btn" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold py-3 px-6 rounded-xl transition-transform shadow-sm">Next Lesson</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Use an IIFE to prevent variable bleeding on Godaddy Builder
+        (function() {
+            const SUBJECT_URLS = {
+                "Basic Mechanics Midterm": "https://raw.githubusercontent.com/yjmechray/Basic_Mechanics/refs/heads/main/Mech_Midterms_Reviewer"
+            };
+
+            let currentSubject = "Basic Mechanics Midterm"; 
+            let quizData = {};
+            let currentWeek = null;
+            let currentLesson = null;
+           
+            let currentQuestions = [];
+            let currentQIndex = 0;
+            let score = 0;
+            let hasAnswered = false;
+
+            const DOM = {
+                mainHeader: document.getElementById('qm-main-header'),
+                subjectSelector: document.getElementById('qm-subject-selector'),
+                loadingContainer: document.getElementById('qm-loading-container'),
+                errorContainer: document.getElementById('qm-error-container'),
+                weekNav: document.getElementById('qm-week-nav'),
+                lessonNav: document.getElementById('qm-lesson-nav'),
+                quizContainer: document.getElementById('qm-quiz-container'),
+                resultsContainer: document.getElementById('qm-results-container'),
+                optionsContainer: document.getElementById('qm-options-container'),
+                feedbackContainer: document.getElementById('qm-feedback-container'),
+                nextBtn: document.getElementById('qm-next-btn'),
+            };
+
+            const iconCorrect = `<svg class="w-5 h-5 sm:w-6 sm:h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+            const iconWrong = `<svg class="w-5 h-5 sm:w-6 sm:h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+
+            function initDropdown() {
+                DOM.subjectSelector.innerHTML = '';
+                Object.keys(SUBJECT_URLS).forEach(subject => {
+                    const option = document.createElement('option');
+                    option.value = subject;
+                    option.innerText = subject;
+                    DOM.subjectSelector.appendChild(option);
+                });
+                DOM.subjectSelector.value = currentSubject;
+               
+                DOM.subjectSelector.addEventListener('change', (e) => {
+                    currentSubject = e.target.value;
+                    qmFetchQuizData();
+                });
+            }
+
+            // Expose globally for the retry button
+            window.qmFetchQuizData = async function() {
+                DOM.loadingContainer.classList.remove('hidden');
+                DOM.errorContainer.classList.add('hidden');
+                DOM.quizContainer.classList.add('hidden');
+                DOM.resultsContainer.classList.add('hidden');
+                DOM.mainHeader.classList.add('hidden');
+
+                try {
+                    const activeUrl = SUBJECT_URLS[currentSubject];
+                    
+                    const urlWithCacheBust = `${activeUrl}?t=${new Date().getTime()}`;
+                    const response = await fetch(urlWithCacheBust);
+                    if (!response.ok) throw new Error(`HTTP Error ${response.status}: Cannot load ${currentSubject}`);
+                   
+                    const rawData = await response.json();
+                   
+                    if (rawData[currentSubject]) {
+                        quizData = rawData[currentSubject];
+                    } else {
+                        quizData = rawData;
+                    }
+
+                    DOM.loadingContainer.classList.add('hidden');
+                    DOM.mainHeader.classList.remove('hidden');
+                    initQuizFlow();
+                   
+                } catch (error) {
+                    console.error("Failed to load quiz JSON:", error);
+                    DOM.loadingContainer.classList.add('hidden');
+                    DOM.errorContainer.classList.remove('hidden');
+                    document.getElementById('qm-error-message-text').innerText = `Error: ${error.message}`;
+                    DOM.mainHeader.classList.remove('hidden');
+                }
+            };
+
+            function initQuizFlow() {
+                const weeks = Object.keys(quizData);
+                if (weeks.length === 0) {
+                    DOM.errorContainer.classList.remove('hidden');
+                    document.getElementById('qm-error-message-text').innerText = `No weeks found for ${currentSubject}.`;
+                    return;
+                }
+
+                currentWeek = weeks[0];
+                const lessons = Object.keys(quizData[currentWeek]);
+                currentLesson = lessons[0];
+               
+                renderNav();
+                loadQuiz();
+            }
+
+            function renderNav() {
+                DOM.weekNav.innerHTML = '';
+                Object.keys(quizData).forEach(week => {
+                    const btn = document.createElement('button');
+                    btn.innerText = week;
+                    btn.className = `qm-nav-btn whitespace-nowrap px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-full border border-slate-300 text-slate-600 hover:bg-slate-100 ${week === currentWeek ? 'active' : ''}`;
+                    btn.onclick = () => selectWeek(week);
+                    DOM.weekNav.appendChild(btn);
+                });
+               
+                DOM.lessonNav.innerHTML = '';
+                if (quizData[currentWeek]) {
+                    Object.keys(quizData[currentWeek]).forEach(lesson => {
+                        const btn = document.createElement('button');
+                        btn.innerText = lesson;
+                        btn.className = `qm-lesson-btn whitespace-nowrap px-2 py-2 sm:py-3 text-xs sm:text-sm text-slate-500 hover:text-slate-800 ${lesson === currentLesson ? 'active' : ''}`;
+                        btn.onclick = () => selectLesson(lesson);
+                        DOM.lessonNav.appendChild(btn);
+                    });
+                }
+            }
+
+            function selectWeek(week) {
+                currentWeek = week;
+                currentLesson = Object.keys(quizData[week])[0];
+                renderNav();
+                loadQuiz();
+            }
+           
+            function selectLesson(lesson) {
+                currentLesson = lesson;
+                renderNav();
+                loadQuiz();
+            }
+
+            function loadQuiz() {
+                currentQuestions = quizData[currentWeek][currentLesson];
+                currentQIndex = 0;
+                score = 0;
+               
+                document.getElementById('qm-quiz-title').innerText = `${currentWeek} | ${currentLesson}`;
+                document.getElementById('qm-total-q-num').innerText = currentQuestions.length;
+               
+                DOM.quizContainer.classList.remove('hidden');
+                DOM.resultsContainer.classList.add('hidden');
+               
+                renderQuestion();
+            }
+
+            function renderQuestion() {
+                hasAnswered = false;
+                const q = currentQuestions[currentQIndex];
+               
+                document.getElementById('qm-current-q-num').innerText = currentQIndex + 1;
+               
+                let progressPercent = 0;
+                if (currentQuestions.length > 1) {
+                    progressPercent = ((currentQIndex) / currentQuestions.length) * 100;
+                } else {
+                    progressPercent = currentQIndex === 0 ? 50 : 100;
+                }
+                document.getElementById('qm-progress-bar').style.width = `${progressPercent}%`;
+               
+                document.getElementById('qm-question-en').innerText = q.qE;
+                document.getElementById('qm-question-ko').innerText = q.qK;
+               
+                DOM.optionsContainer.innerHTML = '';
+                q.o.forEach((optText, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = "qm-option-btn w-full text-left p-3 sm:p-4 rounded-xl border-2 border-slate-200 text-slate-700 bg-white shadow-sm flex items-start gap-2 sm:gap-3 active:scale-[0.98]";
+                   
+                    let formattedText = `<span class="font-bold text-slate-900 text-sm sm:text-base">${optText}</span>`;
+                   
+                    const match = optText.match(/^(.*?)\s*(.*)$/);
+                    if (match) {
+                        const p1 = match[1]; const p2 = match[2];
+                        if (/[가-힣]/.test(p1) && !/[가-힣]/.test(p2)) {
+                            formattedText = `<span class="block font-bold text-slate-900 text-sm sm:text-base">${p2}</span><span class="block text-xs font-normal text-slate-500 mt-0.5 sm:mt-1">${p1}</span>`;
+                        } else {
+                            formattedText = `<span class="block font-bold text-slate-900 text-sm sm:text-base">${p1}</span><span class="block text-xs font-normal text-slate-500 mt-0.5 sm:mt-1">${p2}</span>`;
+                        }
+                    }
+                   
+                    const letter = String.fromCharCode(65 + index);
+                    btn.innerHTML = `<span class="flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center border border-slate-200 text-xs sm:text-base mt-0.5">${letter}</span><div class="flex-grow mt-0.5">${formattedText}</div>`;
+                    btn.onclick = () => handleAnswer(index);
+                    DOM.optionsContainer.appendChild(btn);
+                });
+               
+                DOM.feedbackContainer.classList.add('hidden');
+                DOM.nextBtn.classList.add('hidden');
+            }
+
+            function handleAnswer(selectedIndex) {
+                if (hasAnswered) return;
+                hasAnswered = true;
+               
+                const q = currentQuestions[currentQIndex];
+                const isCorrect = selectedIndex === q.a;
+               
+                if (isCorrect) score++;
+
+                const buttons = DOM.optionsContainer.querySelectorAll('button');
+                buttons.forEach((btn, idx) => {
+                    btn.disabled = true;
+                    btn.classList.remove('hover:border-blue-300', 'hover:bg-eff6ff');
+                    if (idx === q.a) {
+                        btn.classList.add('correct-reveal');
+                        btn.querySelector('span:first-child').className = "flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-green-500 text-white font-bold flex items-center justify-center text-xs sm:text-base";
+                    } else if (idx === selectedIndex && !isCorrect) {
+                        btn.classList.add('selected-wrong');
+                        btn.querySelector('span:first-child').className = "flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-red-500 text-white font-bold flex items-center justify-center text-xs sm:text-base";
+                    } else {
+                        btn.classList.add('opacity-50');
+                    }
+                });
+
+                document.getElementById('qm-feedback-icon').innerHTML = isCorrect ? iconCorrect : iconWrong;
+                document.getElementById('qm-feedback-title').innerText = isCorrect ? 'Correct!' : 'Incorrect';
+                document.getElementById('qm-feedback-title').className = isCorrect ? 'font-bold mb-1 sm:mb-2 text-sm sm:text-base text-green-700' : 'font-bold mb-1 sm:mb-2 text-sm sm:text-base text-red-700';
+               
+                DOM.feedbackContainer.className = isCorrect
+                    ? 'qm-fade-in rounded-xl p-4 sm:p-5 mb-6 sm:mb-8 bg-green-50 border border-green-100'
+                    : 'qm-fade-in rounded-xl p-4 sm:p-5 mb-6 sm:mb-8 bg-red-50 border border-red-100';
+                   
+                document.getElementById('qm-feedback-en').innerText = q.eE;
+                document.getElementById('qm-feedback-ko').innerText = q.eK;
+                DOM.feedbackContainer.classList.remove('hidden');
+               
+                DOM.nextBtn.innerText = (currentQIndex === currentQuestions.length - 1) ? 'View Results' : 'Next Question';
+                DOM.nextBtn.classList.remove('hidden');
+            }
+
+            DOM.nextBtn.onclick = () => {
+                if (currentQIndex < currentQuestions.length - 1) {
+                    currentQIndex++;
+                    renderQuestion();
+                } else {
+                    showResults();
+                }
+            };
+
+            function showResults() {
+                DOM.quizContainer.classList.add('hidden');
+                DOM.resultsContainer.classList.remove('hidden');
+               
+                document.getElementById('qm-result-title').innerText = `${currentWeek} | ${currentLesson}`;
+                document.getElementById('qm-final-score').innerText = score;
+                document.getElementById('qm-final-total').innerText = currentQuestions.length;
+
+                const weekKeys = Object.keys(quizData);
+                const lessonKeys = Object.keys(quizData[currentWeek]);
+                const subjectKeys = Object.keys(SUBJECT_URLS);
+               
+                let nextLessonIndex = lessonKeys.indexOf(currentLesson) + 1;
+                let nextWeekIndex = weekKeys.indexOf(currentWeek) + 1;
+                let nextSubjectIndex = subjectKeys.indexOf(currentSubject) + 1;
+               
+                const nextLessonBtn = document.getElementById('qm-next-lesson-btn');
+               
+                if (nextLessonIndex < lessonKeys.length) {
+                    nextLessonBtn.innerText = "Next Lesson";
+                    nextLessonBtn.onclick = () => selectLesson(lessonKeys[nextLessonIndex]);
+                    nextLessonBtn.classList.remove('hidden');
+                } else if (nextWeekIndex < weekKeys.length) {
+                    nextLessonBtn.innerText = "Next Week";
+                    nextLessonBtn.onclick = () => selectWeek(weekKeys[nextWeekIndex]);
+                    nextLessonBtn.classList.remove('hidden');
+                } else if (nextSubjectIndex < subjectKeys.length) {
+                    nextLessonBtn.innerText = "Next Subject";
+                    nextLessonBtn.onclick = () => {
+                        DOM.subjectSelector.value = subjectKeys[nextSubjectIndex];
+                        currentSubject = subjectKeys[nextSubjectIndex];
+                        qmFetchQuizData();
+                    };
+                    nextLessonBtn.classList.remove('hidden');
+                } else {
+                    nextLessonBtn.classList.add('hidden');
+                }
+            }
+
+            document.getElementById('qm-restart-btn').onclick = () => loadQuiz();
+           
+            // Ensure Tailwind script is included safely
+            if (!document.querySelector('script[src="https://cdn.tailwindcss.com"]')) {
+                const script = document.createElement('script');
+                script.src = "https://cdn.tailwindcss.com";
+                document.head.appendChild(script);
+            }
+
+            window.onload = () => {
+                initDropdown();
+                window.qmFetchQuizData();
+            };
+        })();
+    </script>
+</div>
